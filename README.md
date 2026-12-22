@@ -21,13 +21,25 @@ cd claude-code-toolbox
 powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
-`-ExecutionPolicy Bypass` lets this one script run. [Read it first](install.ps1). It:
+`-ExecutionPolicy Bypass` lets this one script run. [Read it first](install.ps1), along with the [small helper](installer-helper.mjs) it uses. It:
 
 1. downloads the four tools into `MCP Tools` in your home folder and builds them
 2. adds them to Claude Code for all your projects
 3. puts a **Claude Code Toolbox** icon on your desktop
 
-Run it again to update. Add `-NoRegister` to only download and build.
+Each tool is installed at a fixed commit, listed at the top of `install.ps1`, so you get that version and not whatever is on the tool's `main` branch today. To update, run `git pull` in the `claude-code-toolbox` folder and then run the installer again.
+
+| Option | What it does |
+| --- | --- |
+| `-Dest <folder>` | Install somewhere other than `MCP Tools` in your home folder |
+| `-NoRegister` | Only download and build. Claude Code and the desktop are left alone |
+| `-Force` | Replace existing Claude Code entries with the same names without asking, for unattended runs |
+
+What it leaves alone:
+
+- A tool is downloaded and built in a temporary folder first. If that fails, the copy you already have stays as it is, the other tools are still installed, and the summary at the end says what went wrong.
+- If Claude Code already has a server called `codex-bridge`, `token-diet`, `usage-radar` or `prompt-vault` that runs from somewhere else, the installer asks before replacing it. With nobody to answer, it keeps yours. If adding the new entry fails, the old one is put back.
+- If a tool folder was not downloaded by this installer, or holds your own files, changes or commits, it is renamed to `<tool>.old-<date>` instead of being deleted.
 
 **macOS and Linux:** the installer is Windows only. Each tool's page has the commands to install it by hand.
 
@@ -41,7 +53,7 @@ The screenshot uses the small sample project in token diet. Figures are estimate
 
 ## Privacy
 
-The home page and dashboards listen on `127.0.0.1` only. So that the home page can link to them, running copies of codex bridge and token diet save their private page address in `.mcp-toolbox` in your home folder. Codex bridge sends what you ask it about to Codex, and usage radar fetches public release notes and feeds.
+The home page and dashboards listen on `127.0.0.1` only. The installer reads Claude Code's settings file to see whether a server with the same name is already there. So that the home page can link to them, running copies of codex bridge and token diet save their private page address in `.mcp-toolbox` in your home folder. Codex bridge sends what you ask it about to Codex, and usage radar fetches public release notes and feeds.
 
 ## Remove
 
@@ -56,7 +68,17 @@ Then delete the `MCP Tools` and `.mcp-toolbox` folders and the desktop icon.
 
 ## Status
 
-Early release, built by one person with Claude Code. If something breaks, please open an issue.
+Early release, built by one person with Claude Code. If something breaks, please open an issue. Changes are listed in the [changelog](CHANGELOG.md).
+
+## Working on the installer
+
+```powershell
+node --test test/install.test.mjs
+```
+
+The tests run on Windows, with Windows PowerShell and, if installed, PowerShell 7. They use a fake `claude`, local git repositories and temporary folders, so they need no network and do not touch your settings or desktop.
+
+At each release, move the pinned commits at the top of `install.ps1` to the versions being released.
 
 ## Licence
 
